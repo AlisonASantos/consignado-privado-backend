@@ -1,0 +1,6 @@
+@ConsignadoPrivado.Proposal.WebApi_HostAddress = http://localhost:5033
+
+GET {{ConsignadoPrivado.Proposal.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

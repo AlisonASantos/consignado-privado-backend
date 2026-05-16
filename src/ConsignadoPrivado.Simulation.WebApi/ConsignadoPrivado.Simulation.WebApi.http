@@ -1,0 +1,6 @@
+@ConsignadoPrivado.Simulation.WebApi_HostAddress = http://localhost:5106
+
+GET {{ConsignadoPrivado.Simulation.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

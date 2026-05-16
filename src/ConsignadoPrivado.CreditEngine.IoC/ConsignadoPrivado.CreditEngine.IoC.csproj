@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ConsignadoPrivado.CreditEngine.Application\ConsignadoPrivado.CreditEngine.Application.csproj" />
+    <ProjectReference Include="..\ConsignadoPrivado.CreditEngine.ORM\ConsignadoPrivado.CreditEngine.ORM.csproj" />
+    <ProjectReference Include="..\ConsignadoPrivado.CreditEngine.Domain\ConsignadoPrivado.CreditEngine.Domain.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>
