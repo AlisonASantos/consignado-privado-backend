@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  consignado.identity.webapi:
+    container_name: consignado_identity_webapi
+    image: ${DOCKER_REGISTRY-}consignadoidentitywebapi
+    build:
+      context: .
+      dockerfile: src/ConsignadoPrivado.Identity.WebApi/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Host=consignado.database;Database=consignado_identity;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    ports:
+      - "5004:8080"
+    depends_on:
+      consignado.database:
+        condition: service_healthy
+
+  consignado.customer.webapi:
+    container_name: consignado_customer_webapi
+    image: ${DOCKER_REGISTRY-}consignadocustomerwebapi
+    build:
+      context: .
+      dockerfile: src/ConsignadoPrivado.Customer.WebApi/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Host=consignado.database;Database=consignado_customer;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    ports:
+      - "5001:8080"
+    depends_on:
+      consignado.database:
+        condition: service_healthy
+
+  consignado.agreement.webapi:
+    container_name: consignado_agreement_webapi
+    image: ${DOCKER_REGISTRY-}consignadoagreementwebapi
+    build:
+      context: .
+      dockerfile: src/ConsignadoPrivado.Agreement.WebApi/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Host=consignado.database;Database=consignado_agreement;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    ports:
+      - "5002:8080"
+    depends_on:
+      consignado.database:
+        condition: service_healthy
+
+  consignado.eligibility.webapi:
+    container_name: consignado_eligibility_webapi
+    image: ${DOCKER_REGISTRY-}consignadoeligibilitywebapi
+    build:
+      context: .
+      dockerfile: src/ConsignadoPrivado.Eligibility.WebApi/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Host=consignado.database;Database=consignado_eligibility;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    ports:
+      - "5005:8080"
+    depends_on:
+      consignado.database:
+        condition: service_healthy
+
+  consignado.simulation.webapi:
+    container_name: consignado_simulation_webapi
+    image: ${DOCKER_REGISTRY-}consignadosimulationwebapi
+    build:
+      context: .
+      dockerfile: src/ConsignadoPrivado.Simulation.WebApi/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Host=consignado.database;Database=consignado_simulation;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    ports:
+      - "5003:8080"
+    depends_on:
+      consignado.database:
+        condition: service_healthy
+
+  consignado.proposal.webapi:
+    container_name: consignado_proposal_webapi
+    image: ${DOCKER_REGISTRY-}consignadoproposalwebapi
+    build:
+      context: .
+      dockerfile: src/ConsignadoPrivado.Proposal.WebApi/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Host=consignado.database;Database=consignado_proposal;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    ports:
+      - "5006:8080"
+    depends_on:
+      consignado.database:
+        condition: service_healthy
+
+  consignado.creditengine.webapi:
+    container_name: consignado_creditengine_webapi
+    image: ${DOCKER_REGISTRY-}consignadocreditenginewebapi
+    build:
+      context: .
+      dockerfile: src/ConsignadoPrivado.CreditEngine.WebApi/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__DefaultConnection=Host=consignado.database;Database=consignado_creditengine;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    ports:
+      - "5007:8080"
+    depends_on:
+      consignado.database:
+        condition: service_healthy
+
+  consignado.database:
+    container_name: consignado_database
+    image: postgres:13
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - consignado_pgdata:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
+
+volumes:
+  consignado_pgdata:
