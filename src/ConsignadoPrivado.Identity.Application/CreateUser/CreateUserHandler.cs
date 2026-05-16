@@ -37,18 +37,12 @@ public class CreateUserHandler : IRequestHandler<CreateUserCommand, CreateUserRe
             throw new InvalidOperationException("Já existe um usuário com este CPF");
 
         var user = _mapper.Map<User>(command);
-        user.PasswordHash = BCryptHashPassword(command.Password);
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(command.Password);
+        user.Activate();
 
         var created = await _repository.CreateAsync(user, cancellationToken);
         _logger.LogInformation("UserCreated: {UserId}, Email: {Email}", created.Id, created.Email);
 
         return _mapper.Map<CreateUserResult>(created);
-    }
-
-    private static string BCryptHashPassword(string password)
-    {
-        using var sha256 = System.Security.Cryptography.SHA256.Create();
-        var bytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-        return Convert.ToBase64String(bytes);
     }
 }

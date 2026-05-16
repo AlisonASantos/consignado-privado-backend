@@ -1,4 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using FluentValidation;
 using MediatR;
+using Microsoft.IdentityModel.Tokens;
 using ConsignadoPrivado.Identity.Domain.Repositories;
 using Microsoft.Extensions.Logging;
 
@@ -17,6 +21,12 @@ public class AuthenticateUserHandler : IRequestHandler<AuthenticateUserCommand, 
 
     public async Task<AuthenticateUserResult> Handle(AuthenticateUserCommand command, CancellationToken cancellationToken)
     {
+        var validator = new AuthenticateUserCommandValidator();
+        var validationResult = await validator.ValidateAsync(command, cancellationToken);
+
+        if (!validationResult.IsValid)
+            throw new ValidationException(validationResult.Errors);
+
         var user = await _repository.GetByEmailAsync(command.Email, cancellationToken);
         if (user == null)
             throw new UnauthorizedAccessException("Credenciais inválidas");
@@ -27,8 +37,7 @@ public class AuthenticateUserHandler : IRequestHandler<AuthenticateUserCommand, 
         if (!user.IsActive())
             throw new UnauthorizedAccessException("Conta inativa ou bloqueada");
 
-        var passwordHash = HashPassword(command.Password);
-        if (user.PasswordHash != passwordHash)
+        if (!BCrypt.Net.BCrypt.Verify(command.Password, user.PasswordHash))
         {
             user.RecordFailedLogin();
             await _repository.UpdateAsync(user, cancellationToken);
@@ -42,29 +51,41 @@ public class AuthenticateUserHandler : IRequestHandler<AuthenticateUserCommand, 
 
         _logger.LogInformation("UserAuthenticated: {UserId}, Email: {Email}", user.Id, user.Email);
 
+        var expiresAt = DateTime.UtcNow.AddHours(1);
+
         return new AuthenticateUserResult
         {
             UserId = user.Id,
             FullName = user.FullName,
             Email = user.Email,
             Role = user.Role,
-            AccessToken = GenerateAccessToken(user.Id, user.Email, user.Role.ToString()),
+            AccessToken = GenerateJwtToken(user.Id, user.Email, user.Role.ToString(), expiresAt),
             RefreshToken = refreshToken,
-            ExpiresAt = DateTime.UtcNow.AddHours(1)
+            ExpiresAt = expiresAt
         };
     }
 
-    private static string HashPassword(string password)
+    private static string GenerateJwtToken(Guid userId, string email, string role, DateTime expiresAt)
     {
-        using var sha256 = System.Security.Cryptography.SHA256.Create();
-        var bytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-        return Convert.ToBase64String(bytes);
-    }
+        var key = new SymmetricSecurityKey(
+            System.Text.Encoding.UTF8.GetBytes("ConsignadoPrivadoJwtSecretKey2024!MinLength32Chars"));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-    private static string GenerateAccessToken(Guid userId, string email, string role)
-    {
-        var payload = $"{userId}|{email}|{role}|{DateTime.UtcNow.AddHours(1):O}";
-        var bytes = System.Text.Encoding.UTF8.GetBytes(payload);
-        return Convert.ToBase64String(bytes);
+        var claims = new[]
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+            new Claim(JwtRegisteredClaimNames.Email, email),
+            new Claim(ClaimTypes.Role, role),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+        };
+
+        var token = new JwtSecurityToken(
+            issuer: "ConsignadoPrivado.Identity",
+            audience: "ConsignadoPrivado",
+            claims: claims,
+            expires: expiresAt,
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
